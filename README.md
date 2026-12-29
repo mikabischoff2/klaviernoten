@@ -1,5 +1,7 @@
 # Klaviernoten
 
+**Öffnen:** https://mikabischoff2.github.io/klaviernoten/
+
 Macht aus einer Aufnahme (Band, Klavier, Gesang) Klaviernoten für zwei Hände. Läuft komplett im Browser: Die Aufnahme wird nicht hochgeladen.
 
 ## Benutzen
@@ -19,7 +21,7 @@ python -m http.server 8000
 
 Danach http://localhost:8000 öffnen. In VS Code geht auch die Erweiterung „Live Server“. Eine Internetverbindung ist nötig, weil VexFlow und TensorFlow.js von einem CDN geladen werden.
 
-**Online stellen:** Bei Netlify das Repo verbinden, Build-Befehl leer lassen, Veröffentlichungsordner `.`. Das Mikrofon funktioniert nur über `https` oder `localhost`.
+**Online über GitHub Pages:** Settings → Pages → Source „Deploy from a branch“ → Branch `main`, Ordner `/ (root)` → Save. Nach jedem Push auf `main` aktualisiert sich die Seite von selbst. Das Mikrofon funktioniert nur über `https` oder `localhost`.
 
 ## Aufbau
 
