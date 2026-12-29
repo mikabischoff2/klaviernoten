@@ -21,13 +21,17 @@ button:disabled{opacity:.45;cursor:default}
 
 <style>
 header{background:var(--felt);color:#fff}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end;padding-block:30px 26px}
+.top{padding-block:30px 20px}
 h1{font-size:clamp(32px,5vw,50px)}
 .top p{margin:10px 0 0;max-width:56ch}
-.in{display:flex;gap:10px;flex-wrap:wrap}
+.in{display:flex;gap:12px;flex-wrap:wrap;padding-bottom:26px}
+.drop{position:relative;flex:1 1 420px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;min-height:104px;padding:16px 22px;border:2px dashed #ffffffb0;border-radius:10px;cursor:pointer}
+.drop b{display:block;font-size:20px}.drop small{font-size:15px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid #ffc83d;outline-offset:2px}
+.drop.over{background:#fff;color:#1b1213;border-color:#ffc83d;border-style:solid}.drop.over *{pointer-events:none}
+#rec{flex:0 1 180px}.tp{display:none}@media(pointer:coarse){.pc{display:none}.tp{display:inline}}
 .btn{display:inline-flex;align-items:center;font-weight:700;background:#fff;color:#1b1213;border:0;padding:0 20px;min-height:50px}
-.btn:focus-within{outline:3px solid #ffc83d;outline-offset:2px}
-.btn input{position:absolute;opacity:0;width:1px;height:1px}
 header button{border-color:#ffffff99;color:#fff;font-weight:700;min-height:50px}
 header button.go{background:#fff;color:#1b1213}
 #clip,#busy,#msg{padding-bottom:24px}
@@ -39,11 +43,12 @@ progress{width:100%;height:10px;accent-color:#ffc83d;display:block;margin-top:8p
 #keys i{flex:1;background:#fff;border:solid #120b0c;border-width:0 .5px;border-radius:0 0 4px 4px}
 #keys b{position:absolute;top:6px;height:60%;background:#120b0c;border-radius:0 0 3px 3px}
 #keys .r{background:#ffc83d}#keys .l{background:#ff6d80}
-@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#rec{flex:1 1 100%}}
 </style>
 <header>
  <div class="w top"><div><h1>Bandprobe zu Klaviernoten</h1><p>Aufnahme rein, Klavierstück raus: Das Programm hört Melodie, Akkorde und Takt heraus und setzt sie für zwei Hände.</p></div>
- <div class="in"><label class="btn">Aufnahme wählen<input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.flac,.aac"></label><button id="rec">Jetzt aufnehmen</button></div></div>
+ </div>
+ <div class="w in"><label class="drop" id="drop"><span><b id="dt">Aufnahme hier ablegen</b><small><span class="pc">oder mit Strg+V einfügen. </span><span class="tp">oder antippen. </span>MP3, M4A, WAV oder Video</small></span><span class="btn">Datei wählen</span><input type="file" id="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.flac,.aac"></label><button id="rec">Jetzt aufnehmen</button></div>
  <div class="w" id="msg" role="status" hidden></div>
  <div class="w" id="clip" hidden><canvas id="wave" aria-hidden="true"></canvas><div class="cut"><label>Von <output id="fo"></output><input type="range" id="from" min="0" step="0.1"></label><label>Bis <output id="to2"></output><input type="range" id="to" min="0" step="0.1"></label><button id="hear">Anhören</button><button id="go" class="go">Noten erkennen</button></div></div>
  <div class="w" id="busy" hidden><span id="what"></span><progress id="bar" max="1" value="0"></progress></div>
@@ -227,7 +232,7 @@ $('with').onchange = () => { $('speed').disabled = $('with').checked; if (playin
 $('play').onclick = play; $('title').oninput = e => { raw.name = e.target.value; store(); };
 
 /* --- Aufnahme laden --- */
-let clipName = '', full = null, preview = null;
+let clipName = '', full = null, preview = null, mr = null;
 const fmt = () => { let a = +$('from').value, b = +$('to').value; $('fo').textContent = mmss(a); $('to2').textContent = mmss(b); waveform(a, b); };
 function waveform(a, b) { const c = $('wave'), w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio, g = c.getContext('2d'), y = full.getChannelData(0), n = Math.floor(w / 3 / devicePixelRatio), st = y.length / n; let top = .02; for (let i = 0; i < y.length; i += 37) top = Math.max(top, Math.abs(y[i])); for (let i = 0; i < n; i++) { let m = 0; for (let k = 0; k < 40; k++) m = Math.max(m, Math.abs(y[Math.floor(i * st + k * st / 40)] || 0)); const t = i / n * full.duration; g.fillStyle = t >= a && t <= b ? '#ffc83d' : '#ffffff66'; const z = Math.max(2, Math.min(1, m / top) * h * .94); g.fillRect(i * w / n, (h - z) / 2, w / n * .65, z); } }
 async function load(blob, name) {
@@ -237,10 +242,22 @@ async function load(blob, name) {
   clipName = name; $('clip').hidden = false; for (const i of ['from', 'to']) $(i).max = full.duration; $('from').value = 0; $('to').value = Math.min(full.duration, 480); fmt();
 }
 $('from').oninput = $('to').oninput = e => { const a = $('from'), b = $('to'); if (+b.value - +a.value < 3) e.target === a ? a.value = +b.value - 3 : b.value = +a.value + 3; fmt(); };
-$('file').onchange = e => { const f = e.target.files[0]; if (f) load(f, f.name.replace(/\.[^.]+$/, '')); e.target.value = ''; };
-addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) load(f, f.name.replace(/\.[^.]+$/, '')); });
+function take(files) {
+  if (!$('busy').hidden) { say('Einen Moment, die letzte Aufnahme wird noch erkannt.'); return; }
+  if (mr) { say('Stopp zuerst die laufende Aufnahme.'); return; }
+  const all = [...files], f = all.find(x => /^(audio|video)\//.test(x.type)) || all.find(x => /\.(m4a|mp3|wav|ogg|flac|aac|mp4|mov|webm)$/i.test(x.name));
+  if (!f) { say(all.length ? 'Das ist keine Audio- oder Videodatei.' : 'Hier kam keine Datei an. Speichere die Aufnahme zuerst als Datei und leg sie dann ab.'); return; }
+  if (preview) preview.stop(); load(f, f.name.replace(/\.[^.]+$/, '') || 'Aufnahme');
+}
+$('file').onchange = e => { take(e.target.files); e.target.value = ''; };
+let depth = 0; const over = on => { $('drop').classList.toggle('over', on); $('dt').textContent = on ? 'Loslassen zum Einfügen' : 'Aufnahme hier ablegen'; };
+addEventListener('dragenter', e => { e.preventDefault(); if (e.dataTransfer?.types.includes('Files')) { depth++; over(true); } });
+addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) over(false); });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); depth = 0; over(false); take(e.dataTransfer.files); });
+addEventListener('paste', e => { if (e.clipboardData.files.length) { e.preventDefault(); take(e.clipboardData.files); } });
 $('hear').onclick = () => { if (preview) { preview.stop(); return; } stop(); const s = preview = ctx().createBufferSource(), a = +$('from').value; s.buffer = full; s.connect(ac.destination); s.start(0, a, +$('to').value - a); $('hear').textContent = 'Stopp'; s.onended = () => { preview = null; $('hear').textContent = 'Anhören'; }; };
-let mr = null; $('rec').onclick = async () => {
+$('rec').onclick = async () => {
   if (mr) { mr.stop(); return; } stop();
   let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { say('Hier ist kein Mikrofon verfügbar. Nimm mit der Diktier-App (iPhone/iPad: Sprachmemos) auf und wähle dann die Datei.'); return; }
   const ch = [], t0 = Date.now(); mr = new MediaRecorder(st); mr.ondataavailable = e => ch.push(e.data); const iv = setInterval(() => $('rec').textContent = 'Stopp ' + mmss((Date.now() - t0) / 1000), 250); $('rec').textContent = 'Stopp 0:00'; $('rec').classList.add('go'); say('Aufnahme läuft.');
