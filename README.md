@@ -6,7 +6,7 @@ Macht aus einer Aufnahme (Band, Klavier, Gesang) Klaviernoten für zwei Hände. 
 
 ## Benutzen
 
-1. Audio- oder Videodatei ablegen, mit Strg+V einfügen, auswählen oder direkt aufnehmen.
+1. Audio- oder Videodatei (MP3, M4A, WAV, MP4, MOV, WebM) ablegen, mit Strg+V einfügen, auswählen oder direkt aufnehmen.
 2. Ausschnitt einstellen, „Noten erkennen“ drücken.
 3. Schwierigkeit wählen, anhören, falsche Noten antippen und korrigieren.
 4. Als PDF, MusicXML (MuseScore) oder MIDI speichern.
